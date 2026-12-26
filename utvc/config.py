@@ -340,7 +340,9 @@ def _calibrated(cfg, csv_file):
             reader.fieldnames
         ):
             raise ValueError("Calibration CSV requires case,source columns.")
-        unknown = set(reader.fieldnames) - {"case", "source", *CAL_FIELDS}
+        if len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError("Duplicate calibration column.")
+        unknown = set(reader.fieldnames) - {"case", "source", "fill", *CAL_FIELDS}
         if unknown:
             raise ValueError(f"Unknown calibration column(s): {sorted(unknown)}")
         rows = list(reader)
@@ -358,6 +360,20 @@ def _calibrated(cfg, csv_file):
             raise ValueError(
                 f"Record measurement/source ID for supplied values in {name}."
             )
+        # This is validity metadata, never a design override. A wall-temperature
+        # fit is specific to one charge. Do not parse free-form provenance notes.
+        fill = (row.get("fill") or "").strip()
+        if "k_xy" in values and not fill:
+            raise ValueError(f"{name}: calibration k_xy requires an explicit fill fraction.")
+        if fill:
+            try:
+                charge = float(fill)
+            except ValueError as exc:
+                raise ValueError(f"{name}: expected numeric calibration fill.") from exc
+            if not 0 < charge < 1:
+                raise ValueError(f"{name}: calibration fill must be between zero and one.")
+            if name == cfg.case and values and not math.isclose(charge, cfg.fill, rel_tol=0, abs_tol=1e-12):
+                raise ValueError(f"{name}: calibration fill {charge} does not match run fill {cfg.fill}.")
         if name == cfg.case and values:
             kwargs = {
                 {

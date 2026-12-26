@@ -151,7 +151,7 @@ def calibrate(path, out, shape=(24, 12, 4), dt=.25, design=None, calibration=Non
             residuals[r.split].append(error)
             for i, t in enumerate(r.times):
                 predictions.append({**{k: getattr(r, k) for k in ("run_id", "split")},
-                                    "case": case, "load": r.cfg.load, "time_s": float(t),
+                                    "case": case, "load": r.cfg.load, "fill": r.cfg.fill, "time_s": float(t),
                                     "cpu_pred_C": pred[i, 0], "gpu_pred_C": pred[i, 1],
                                     "cpu_obs_C": r.target[i, 0], "gpu_obs_C": r.target[i, 1],
                                     "sigma_T_K": r.sigma[i, 0]})
@@ -172,7 +172,8 @@ def calibrate(path, out, shape=(24, 12, 4), dt=.25, design=None, calibration=Non
         notes = [label, f"CSV SHA256 {fingerprint[:12]}", f"fill {subset[0].cfg.fill:g}"]
         if row.get("source"):
             notes.append("fixed inputs: " + row["source"])
-        row.update({"case": case, "source": "; ".join(notes), "k_xy": pars["k_xy"]})
+        row.update({"case": case, "source": "; ".join(notes), "fill": subset[0].cfg.fill,
+                    "k_xy": pars["k_xy"]})
         estimated.append(row)
     def write_csv(name, rows):
         with (out / name).open("w", newline="", encoding="utf-8") as f:

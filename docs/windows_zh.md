@@ -26,8 +26,8 @@ $p = ".\.venv\Scripts\python.exe"
 | `T_C.png`, `speed_m_s.png`, `p_Pa.png`, `c_wt_pct.png` | 各圖含 1、5、10、30、60 s。看平面切片與厚度剖面。濃度與壓力的小變化亦須核對色階單位。 |
 | `fields_3d.npz` | NumPy 完整三維場、座標及時間。可用 `& $p -c "import numpy as n; d=n.load('runs/replay80/fields_3d.npz'); print(d.files, d['T_C'].shape)"` 列出變數。 |
 | `training_loss.png`, `heldout_residuals.csv`, `residual_rms.png` | 查哪些方程還有誤差；逐式保留的殘差比單一總 loss 更容易定位。 |
-| `pinn_metrics.csv`, `fv_energy.csv` | 核對接觸面平均溫度、相對 FV 溫差、冷端排熱與暫態蓄熱。`Qout_W` 在升溫初期可小於輸入功率。 |
-| `boundary_audit.csv` | CPU/GPU 的 outward 熱流符號為負；數值應分別接近 −30／−50 W 或 −35／−115 W。其餘表面的流出符號為正。 |
+| `pinn_metrics.csv`, `fv_energy.csv` | 核對接觸面平均溫度、相對 FV 溫差、冷端排熱與暫態蓄熱。PINN 同時看 `bc_abs_balance_pct_input` 與 `gradient_abs_balance_pct_input`。80 W、1 s 兩欄應約為 1.20% 和 6.85%，60 s 約為 2.14% 和 6.01%。 |
+| `boundary_audit.csv` | CPU/GPU 外向熱流應接近 −30／−50 W 或 −35／−115 W。將同一秒八區 `outward_conductive_W` 加總取負，再減去 `Qstorage_W`，應與 `gradient_balance_error_W` 一致。詳見[數值驗證](results_zh.md)。 |
 
 ## 3．改幾何、功率、配方並重新訓練
 
@@ -39,7 +39,7 @@ $p = ".\.venv\Scripts\python.exe"
 & $p -m utvc sweep --load 80W --out runs/fv_11_cases_80W.csv
 ```
 
-在 `data/design_80W.json` 修改以公尺表示的 L/W/H、晶片尺寸、位置、冷端面積換算後的 `h_side`。負載由 `--load` 決定。充填率分母是腔內可用孔隙。提供自己的 `--calibration data/my_measurements.csv` 時，請從 `data/calibration_template.csv` 填上量測值與來源。若某組實測參數不同，先單獨訓練它，再將相符的 checkpoint 透過第二個 `--run` 傳給 `utvc.compare`。從 [.fit 實測反算說明](inverse_fit_zh.md)可取得實驗資料格式。
+在 `data/design_80W.json` 修改以公尺表示的 L/W/H、晶片尺寸、位置、冷端面積換算後的 `h_side`。負載由 `--load` 決定。充填率分母是腔內可用孔隙。提供自己的 `--calibration data/my_measurements.csv` 時，請從 `data/calibration_template.csv` 填上量測值與來源。含 `k_xy` 的列必須在 `fill` 欄輸入與該配方 `--fill` 相符的分率。若某組實測參數不同，先單獨訓練它，再將相符的 checkpoint 透過第二個 `--run` 傳給 `utvc.compare`。從 [.fit 實測反算說明](inverse_fit_zh.md)可取得實驗資料格式。
 
 預設混合訓練先從粗網格 FV 取得溫度監督，再聯合訓練 PDE 與邊界條件。需要純 PINN 對照時執行：
 

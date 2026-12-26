@@ -85,13 +85,14 @@ class GeometryTests(unittest.TestCase):
             def write(source):
                 with path.open("w", newline="") as file:
                     writer = csv.DictWriter(
-                        file, fieldnames=["case", "source", "k_xy", "rho_cp"]
+                        file, fieldnames=["case", "source", "fill", "k_xy", "rho_cp"]
                     )
                     writer.writeheader()
                     writer.writerow(
                         {
                             "case": "PEG600_0.30",
                             "source": source,
+                            "fill": 0.5,
                             "k_xy": 3500,
                             "rho_cp": 5.1e6,
                         }

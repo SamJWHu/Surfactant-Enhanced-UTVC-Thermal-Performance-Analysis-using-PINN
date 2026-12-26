@@ -154,7 +154,38 @@ def _faces(cfg):
     return np.concatenate(coords), np.concatenate(weights), np.array(names)
 
 
-def _balance(model, cfg, t, faces, box):
+def _energy_audit(row, patches):
+    """Compare BC and gradient balances for one time. Positive error means excess input.
+
+    Both use the same volume-based storage rate and nominal input denominator.
+    The gradient balance uses *only* signed, outward conductive surface integrals,
+    including heater and nominally insulated patches. Never count the heaters twice.
+    """
+    required = {"cpu", "gpu", "x0", "x1", "y0", "y1", "z0", "z1"}
+    if (len(patches) != len(required) or {p["patch"] for p in patches} != required
+            or any(float(p["time_s"]) != float(row["time_s"]) for p in patches)):
+        raise ValueError("Energy audit requires one row per patch at the specified time.")
+    power, out, storage = (float(row[k]) for k in ("Qin_W", "Qout_W", "Qstorage_W"))
+    flux = {p["patch"]: float(p["outward_conductive_W"]) for p in patches}
+    bc = {p["patch"]: float(p["outward_prescribed_W"]) for p in patches}
+    if power <= 0 or not np.isfinite([power, out, storage, *flux.values(), *bc.values()]).all():
+        raise ValueError("Expected positive input power and finite heat rates.")
+    prescribed_error = power - out - storage
+    gradient_error = -sum(flux.values()) - storage
+    return {
+        "bc_balance_error_W": prescribed_error,
+        "bc_abs_balance_pct_input": 100 * abs(prescribed_error) / power,
+        "gradient_Qin_W": -flux["cpu"] - flux["gpu"],
+        "gradient_Qout_W": sum(q for k, q in flux.items() if k not in ("cpu", "gpu")),
+        "gradient_balance_error_W": gradient_error,
+        "gradient_abs_balance_pct_input": 100 * abs(gradient_error) / power,
+        "sum_abs_patch_mismatch_W": sum(abs(flux[k] - bc[k]) for k in flux),
+        # Legacy BC summary and patch audit use different quadrature orders.
+        "bc_quadrature_delta_W": -sum(bc.values()) - storage - prescribed_error,
+    }
+
+
+def _balance(model, cfg, t, faces, box, patches=None):
     faces_xyz, ws, names = faces
     box_xyz, vol_w = box
     pred = _fieldmap(model.predict_fields, _with_time(faces_xyz, t, cfg))["T_C"]
@@ -172,17 +203,22 @@ def _balance(model, cfg, t, faces, box):
         X = _with_time(box_xyz, sample, cfg)
         temp.append(_fieldmap(model.predict_fields, X)["T_C"].astype(float))
     storage = cfg.rho_cp * cfg.volume * (vol_w @ (temp[1] - temp[0])) / (right - left)
-    qmiss = cfg.power - qout - storage
-    return {
+    row = {
         "time_s": t, "Qin_W": cfg.power, "Qleft_W": terms["Qleft_W"],
         "Qright_W": terms["Qright_W"], "Qz_W": terms["Qz_W"],
-        "Qout_W": qout, "Qstorage_W": storage, "balance_error_W": qmiss,
-        "abs_balance_pct_input": 100 * abs(qmiss) / cfg.power,
+        "Qout_W": qout, "Qstorage_W": storage,
         "out_over_input": qout / cfg.power,
         "Tcpu_wall_mean_C": ambient_c + terms["cpu"],
         "Tgpu_wall_mean_C": ambient_c + terms["gpu"],
         "Rhotter_die_mean_to_air_K_W": max(terms["cpu"], terms["gpu"]) / cfg.power,
     }
+    if patches is None:  # Also used by the formulation comparison CLI.
+        patches = _boundary_audit(model, cfg, t)
+    row.update(_energy_audit(row, patches))
+    # Backwards-compatible aliases, explicitly BC-derived only.
+    row["balance_error_W"] = row["bc_balance_error_W"]
+    row["abs_balance_pct_input"] = row["bc_abs_balance_pct_input"]
+    return row
 
 
 def reference_study(cfg, outdir, times=TIMES, shape=(32, 16, 5), dt=.25,
@@ -280,12 +316,13 @@ def _boundary_audit(model, cfg, t):
              "flux_mismatch_RMS_W_m2": np.sqrt(v[1]/v[0]),
              "outward_conductive_W": v[2], "outward_prescribed_W": v[3],
              "FD_outward_conductive_W": v[4], "FD_vs_primary_RMS_W_m2": np.sqrt(v[5]/v[0]),
-             "primary_derivative": "AD" if grads is not None else "finite difference"}
+             "primary_derivative": "AD" if grads is not None else "finite difference",
+             "outward_mismatch_W": v[2] - v[3]}
             for name, v in results.items()]
 
 
 def _comparison_plot(outdir, metrics, fv):
-    fig, (temp, heat) = plt.subplots(1, 2, figsize=(10.5, 4.1), constrained_layout=True)
+    fig, (temp, heat, err) = plt.subplots(1, 3, figsize=(14, 4.1), constrained_layout=True)
     sec = [r["time_s"] for r in metrics]
     for component, color in (("cpu", "#087e75"), ("gpu", "#b85418")):
         temp.plot(sec, [r["T"+component+"_wall_mean_C"] for r in metrics], "o-",
@@ -294,11 +331,14 @@ def _comparison_plot(outdir, metrics, fv):
                   color=color, label=component.upper()+" FV")
     temp.set(ylabel="Area-mean wall temperature (°C)", title="Heater contact faces")
     for key, color in (("Qin_W","#202020"), ("Qout_W","#127172"),
-                       ("Qstorage_W","#bd521c"), ("balance_error_W","#61458f")):
+                       ("Qstorage_W","#bd521c")):
         heat.plot(sec, [r[key] for r in metrics], "o-", color=color, label=key)
     heat.axhline(0, color="gray", linestyle=":", lw=1)
-    heat.set(ylabel="Rate (W)", title="PINN transient energy balance")
-    for ax in (temp, heat):
+    heat.set(ylabel="Rate (W)", title="Rates from imposed BCs")
+    for method, label, style in (("bc", "Imposed BCs", "o-"), ("gradient", "Predicted gradients", "x--")):
+        err.plot(sec, [r[method + "_abs_balance_pct_input"] for r in metrics], style, label=label)
+    err.set(ylabel="Absolute imbalance (% of input)", title="Energy closure", ylim=(0, None))
+    for ax in (temp, heat, err):
         ax.set_xlabel("Time (s)")
         ax.legend(fontsize=8)
         ax.grid(alpha=.25)
@@ -341,8 +381,9 @@ def evaluate(model, cfg, outdir, history=None, times=TIMES):
                               "heldout_rms": float(np.sqrt(np.mean(v.astype(float)**2))),
                               "heldout_abs_max": float(np.max(abs(v)))}
                              for k, v in residual.items())
-        row = _balance(model, cfg, sec, face_points, vol_quad)
-        boundaryrows.extend(_boundary_audit(model, cfg, sec))
+        patches = _boundary_audit(model, cfg, sec)
+        row = _balance(model, cfg, sec, face_points, vol_quad, patches)
+        boundaryrows.extend(patches)
         temp = values["T_C"].astype(float)
         delta = temp - (cfg.T_amb - 273.15) - fv.rise_K[j].ravel()
         row.update({

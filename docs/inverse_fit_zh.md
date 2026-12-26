@@ -38,10 +38,10 @@ python -m utvc.fit --data measurements.csv --out runs/fit-real
 - `wall_predictions.csv` 逐試驗並列實測與有限體積預測值。重點檢查留出工況的早期誤差、兩個熱源的偏差方向及最大絕對誤差。
 - `fit_report.json` 記錄各配方的擬合及留出 RMSE、CPU/GPU 偏差、參數邊界、加權對數敏感度矩陣奇異值、網格、時間步與輸入檔指紋。各配方參數的不確定性診斷以已固定的治具係數為條件，治具本身的誤差與實驗間相關性未包含在此局部估計內。
 - `identifiable_local` 是數值可辨識性檢查。它要求優化成功、沒有碰到參數搜尋邊界、敏感度矩陣滿秩，條件數小於 1,000，且最不敏感方向的局部對數標準差小於 1。這些是診斷門檻，工程允收規格應由專案指定。候選配方另列 `fixture_identifiable_local`。
-- `effective_k_fit.csv` 可作為 PINN 的 `--calibration` 輸入，`fixture_design.json` 可作為 `--design` 輸入。後續模擬的填充率須與對應 run 相符。例如下列指令。
+- `effective_k_fit.csv` 可作為 PINN 的 `--calibration` 輸入，`fixture_design.json` 可作為 `--design` 輸入。凡提供 `k_xy` 的校正列都必須有數字欄位 `fill`，使用孔隙體積分率，例如 50% 填 `0.5`。模型會核對該配方與模擬的填充率，超出 0–1 開區間、缺值或不符時會拒絕套用。舊版表格請先從原始試驗或同版 `fit_report.json` 核對，再補填或重新匯出。只有流體物性且未指定填充率的舊表仍可使用。以下範例假設純水填充率是 0.50。
 
 ```powershell
-python -m utvc train --case water --load 80W --calibration runs/fit-real/effective_k_fit.csv --design runs/fit-real/fixture_design.json --out runs/water-fit
+python -m utvc train --case water --load 80W --fill 0.50 --calibration runs/fit-real/effective_k_fit.csv --design runs/fit-real/fixture_design.json --out runs/water-fit
 ```
 
 若純水的兩個參數高度相關，增加早期與晚期觀測、冷凝端測點或獨立測定鰭片端 UA 再擬合。另做相同 `--data`、兩倍空間解析度及半時間步的反算，並比較留出殘差及估得的參數。多個物理樣機可按樣機或批次另外留出，同一樣機的 80/150 W 跨負載盲測主要查驗功率轉移，無法量化換批變異。
