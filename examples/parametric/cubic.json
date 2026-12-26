@@ -1,0 +1,14 @@
+{
+  "cases": 80,
+  "p50_wall_K": 0.0002347108573985679,
+  "p90_wall_K": 0.0008924059605263326,
+  "p95_wall_K": 0.0012870086810366377,
+  "worst_wall_K": 0.0022523842511219527,
+  "worst_underestimate_K": 0.0008899173515288794,
+  "worst_volume_RMSE_K": 0.0013167865314199678,
+  "worst_local_L1_pct": 0.024553593096251426,
+  "worst_film_pct": 0.0015273715786954447,
+  "worst_one_sided_pct": 0.1206245387710422,
+  "worst_FV_one_sided_pct": 0.11797741013173829,
+  "worst_face_gradient_error_W": 0.008892872722128686
+}
