@@ -1,0 +1,37 @@
+name: UTVC Windows regression
+on:
+  push:
+    branches: [feature/transient-utvc-pinn]
+    paths:
+      - ".github/workflows/windows-utvc.yml"
+      - "utvc/**"
+      - "tests/**"
+      - "examples/**"
+      - "wordpress/**"
+      - "Test-Windows.cmd"
+      - "requirements.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  clean-build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Run the same batch file as the Windows user
+        shell: cmd
+        run: |
+          if exist runs exit /b 1
+          python -m venv .venv || exit /b 1
+          call Test-Windows.cmd --no-pause || exit /b 1
+          if not exist runs\moments.json exit /b 1
+          if not exist runs\utvc-studio.zip exit /b 1
+          if not exist runs\windows-replay\pinn_metrics.csv exit /b 1
+          if not exist runs\windows-replay\T_C.png exit /b 1

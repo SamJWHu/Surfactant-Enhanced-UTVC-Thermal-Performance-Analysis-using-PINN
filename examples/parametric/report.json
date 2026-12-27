@@ -1,0 +1,108 @@
+{
+  "version": "utvc-dpinn-0.1",
+  "dataset_seconds": 14.90151828499802,
+  "fit_seconds_including_tf_import": 3.474356548002106,
+  "validation": {
+    "0.0": {
+      "cases": 80,
+      "p50_wall_K": 0.00021188335312416484,
+      "p90_wall_K": 0.0005460747671747869,
+      "p95_wall_K": 0.0007203459613975838,
+      "worst_wall_K": 0.0009332021559345094,
+      "worst_underestimate_K": 0.0009332021559345094,
+      "worst_volume_RMSE_K": 0.0005085602153031719,
+      "worst_local_L1_pct": 0.007212760429335358,
+      "worst_film_pct": 0.00250882619772378,
+      "worst_one_sided_pct": 0.1297466288744108,
+      "worst_FV_one_sided_pct": 0.12974909711283414,
+      "worst_face_gradient_error_W": 0.0009971859787185622
+    },
+    "0.01": {
+      "cases": 80,
+      "p50_wall_K": 0.00021393968810201613,
+      "p90_wall_K": 0.0005226214993015791,
+      "p95_wall_K": 0.0006967084606024798,
+      "worst_wall_K": 0.0009236802398504551,
+      "worst_underestimate_K": 0.0009236802398504551,
+      "worst_volume_RMSE_K": 0.0005070694023354295,
+      "worst_local_L1_pct": 0.008396434618625149,
+      "worst_film_pct": 0.002082194829946196,
+      "worst_one_sided_pct": 0.12910780388662213,
+      "worst_FV_one_sided_pct": 0.12974909711283414,
+      "worst_face_gradient_error_W": 0.003382961502836679
+    },
+    "0.1": {
+      "cases": 80,
+      "p50_wall_K": 0.00021480760425518497,
+      "p90_wall_K": 0.00044074215937683946,
+      "p95_wall_K": 0.0005846643986288314,
+      "worst_wall_K": 0.0008125921896322552,
+      "worst_underestimate_K": 0.0008125921896322552,
+      "worst_volume_RMSE_K": 0.00046799003168235243,
+      "worst_local_L1_pct": 0.007662072765011605,
+      "worst_film_pct": 0.0017417937045717156,
+      "worst_one_sided_pct": 0.12953574630948594,
+      "worst_FV_one_sided_pct": 0.12974909711283414,
+      "worst_face_gradient_error_W": 0.003154284818862152
+    },
+    "1.0": {
+      "cases": 80,
+      "p50_wall_K": 0.00019069092392953735,
+      "p90_wall_K": 0.0003892910572645294,
+      "p95_wall_K": 0.0004873598148947167,
+      "worst_wall_K": 0.0008420819887362541,
+      "worst_underestimate_K": 0.0008420819887362541,
+      "worst_volume_RMSE_K": 0.0004469525763372581,
+      "worst_local_L1_pct": 0.006509394638380319,
+      "worst_film_pct": 0.0015778607306224592,
+      "worst_one_sided_pct": 0.1292936362788246,
+      "worst_FV_one_sided_pct": 0.12974909711283414,
+      "worst_face_gradient_error_W": 0.002087696468294098
+    }
+  },
+  "holdout": {
+    "physics": {
+      "cases": 80,
+      "p50_wall_K": 0.00013761777446319456,
+      "p90_wall_K": 0.0003278283170082833,
+      "p95_wall_K": 0.00043014536989858235,
+      "worst_wall_K": 0.0006215330450629608,
+      "worst_underestimate_K": 0.000584048171290874,
+      "worst_volume_RMSE_K": 0.0003343181638176536,
+      "worst_local_L1_pct": 0.03842357874260854,
+      "worst_film_pct": 0.0028433811431227696,
+      "worst_one_sided_pct": 0.11817489493650286,
+      "worst_FV_one_sided_pct": 0.11797741013173829,
+      "worst_face_gradient_error_W": 0.005757701990290798
+    },
+    "data_only": {
+      "cases": 80,
+      "p50_wall_K": 0.00018813478736490197,
+      "p90_wall_K": 0.000440049956881694,
+      "p95_wall_K": 0.0005172490913047057,
+      "worst_wall_K": 0.0007062328127886985,
+      "worst_underestimate_K": 0.0007062328127886985,
+      "worst_volume_RMSE_K": 0.0004039375206628632,
+      "worst_local_L1_pct": 0.005609161474752025,
+      "worst_film_pct": 0.0016731872663733327,
+      "worst_one_sided_pct": 0.11776720735875817,
+      "worst_FV_one_sided_pct": 0.11797741013173829,
+      "worst_face_gradient_error_W": 0.0008858327369694052
+    },
+    "bilinear": {
+      "cases": 80,
+      "p50_wall_K": 0.03331587760398946,
+      "p90_wall_K": 0.07258481827024925,
+      "p95_wall_K": 0.08801149665503231,
+      "worst_wall_K": 0.11831007936369531,
+      "worst_underestimate_K": 0.0,
+      "worst_volume_RMSE_K": 0.07587570197294345,
+      "worst_local_L1_pct": 0.9499238829015212,
+      "worst_film_pct": 0.12433287512229459,
+      "worst_one_sided_pct": 0.3824103060454205,
+      "worst_FV_one_sided_pct": 0.11797741013173829,
+      "worst_face_gradient_error_W": 0.31709981293137446
+    }
+  },
+  "chosen_weight": 1.0
+}
