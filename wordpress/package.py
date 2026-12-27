@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import re
+import tempfile
 import zipfile
 import numpy as np
 
@@ -34,10 +35,18 @@ def main():
     if n!=1:
         raise ValueError('expected a single CSP script hash')
     args.out.parent.mkdir(exist_ok=True,parents=True)
-    with zipfile.ZipFile(args.out,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-        for name in ['README_zhTW.md','assets/frame.js','assets/studio.html','utvc-studio.php']:
-            content=src.encode() if name=='assets/studio.html' else (folder/name).read_bytes()
-            z.writestr('utvc-studio/'+name,content)
+    # Keep the last good build intact until the new archive passes its CRC check.
+    with tempfile.TemporaryDirectory(dir=args.out.parent) as tmp:
+        archive = Path(tmp) / 'studio.zip'
+        with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+            for name in ['README_zhTW.md','assets/frame.js','assets/studio.html','utvc-studio.php']:
+                content=src.encode() if name=='assets/studio.html' else (folder/name).read_bytes()
+                z.writestr('utvc-studio/'+name,content)
+        with zipfile.ZipFile(archive) as z:
+            bad = z.testzip()
+            if bad is not None:
+                raise zipfile.BadZipFile(f'Failed CRC check: {bad}')
+        archive.replace(args.out)
 
 
 if __name__=='__main__':

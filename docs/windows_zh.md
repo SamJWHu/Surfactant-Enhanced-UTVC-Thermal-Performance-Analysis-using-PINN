@@ -2,29 +2,42 @@
 
 ## 1．開啟專案
 
-安裝 python.org 的 **64 位元 Python 3.12**，保留 Python Launcher。下載 ZIP，先「全部解壓縮」，進入內含 `requirements.txt`、`utvc` 和 `Test-Windows.cmd` 的資料夾。可直接雙擊 `Test-Windows.cmd`，它會建立專案專用環境、安裝相依套件、執行單元測試，再從已訓練的 80 W 權重重畫五個時間點。第一次安裝 TensorFlow 需下載套件。[Python 下載](https://www.python.org/downloads/windows/) · [TensorFlow 官方安裝](https://www.tensorflow.org/install/pip)
+安裝 python.org 的 **64 位元 Python 3.12**，保留 Python Launcher。下載 ZIP，先「全部解壓縮」，進入內含 `requirements.txt`、`utvc` 和 `Test-Windows.cmd` 的資料夾。可直接雙擊 `Test-Windows.cmd`，它會建立專案專用環境、安裝相依套件、重建外掛、執行單元測試，再從已訓練的 80 W 權重重畫五個時間點。第一次安裝 TensorFlow 需下載套件。[Python 下載](https://www.python.org/downloads/windows/) · [TensorFlow 官方安裝](https://www.tensorflow.org/install/pip)
 
 若已開啟該資料夾的 PowerShell，可手動執行。這種寫法不需要啟動 PowerShell 腳本或修改執行原則。
 
 ```powershell
 py -3.12 -m venv .venv
+if ($LASTEXITCODE) { throw "Environment creation failed" }
 $p = ".\.venv\Scripts\python.exe"
 & $p -m pip install -r requirements.txt
+if ($LASTEXITCODE) { throw "Dependency installation failed" }
+& $p -m utvc.parametric_web runs/moments.json
+if ($LASTEXITCODE) { throw "Projection export failed" }
+& $p wordpress/package.py --moments runs/moments.json --out runs/utvc-studio.zip
+if ($LASTEXITCODE) { throw "Plugin build failed" }
 & $p -m utvc doctor
+if ($LASTEXITCODE) { throw "Doctor failed" }
 & $p -m unittest discover -s tests -v
-& $p -m utvc evaluate --run examples/80W --out runs/replay80
+if ($LASTEXITCODE) { throw "Tests failed" }
+& $p -m utvc evaluate --run examples/80W --out runs/windows-replay
+if ($LASTEXITCODE) { throw "Replay failed" }
 ```
 
 `doctor` 應列出 30 與 50 W 的積分功率、CPU 裝置及有限的各項初值 loss。純水的濃度場必為零，0.30 wt% 的初始質量分率為 0.003；圖上使用 wt%。測試若在 DLL 載入時中止，依 TensorFlow 官方 Windows 說明確認已安裝 x64 Microsoft Visual C++ Redistributable。診斷時保留第一個 traceback。
 
 ## 2．看哪些結果
 
-開啟 `runs/replay80`。在內建案例，所有熱源位於 z=0。
+在全新解壓的專案確認沒有 runs 目錄。第一次應自動建立 runs/moments.json 與 runs/utvc-studio.zip，再產生回放結果。第二次可在同一路徑重跑，不必刪除舊資料。只要想重建外掛，可用 [兩步打包指令](../wordpress/README.md)。內建的 wordpress/utvc-studio.zip 不會被替換。
+
+自動化環境可用 Test-Windows.cmd --no-pause，結束碼 0 才算完成。失敗時舊檔可能仍在，不能當成本輪成功。請記錄 commit、Windows 與 Python 版本、測試總數及失敗步驟。Windows 伺服器的自動測試與 Windows 11 實機分開記錄。
+
+開啟 `runs/windows-replay`。在內建案例，所有熱源位於 z=0。
 
 | 檔案 | 對照方式 |
 |---|---|
 | `T_C.png`, `speed_m_s.png`, `p_Pa.png`, `c_wt_pct.png` | 各圖含 1、5、10、30、60 s。看平面切片與厚度剖面。濃度與壓力的小變化亦須核對色階單位。 |
-| `fields_3d.npz` | NumPy 完整三維場、座標及時間。可用 `& $p -c "import numpy as n; d=n.load('runs/replay80/fields_3d.npz'); print(d.files, d['T_C'].shape)"` 列出變數。 |
+| `fields_3d.npz` | NumPy 完整三維場、座標及時間。可用 `& $p -c "import numpy as n; d=n.load('runs/windows-replay/fields_3d.npz'); print(d.files, d['T_C'].shape)"` 列出變數。 |
 | `training_loss.png`, `heldout_residuals.csv`, `residual_rms.png` | 查哪些方程還有誤差；逐式保留的殘差比單一總 loss 更容易定位。 |
 | `pinn_metrics.csv`, `fv_energy.csv` | 核對接觸面平均溫度、相對 FV 溫差、冷端排熱與暫態蓄熱。PINN 同時看 `bc_abs_balance_pct_input` 與 `gradient_abs_balance_pct_input`。80 W、1 s 兩欄應約為 1.20% 和 6.85%，60 s 約為 2.14% 和 6.01%。 |
 | `boundary_audit.csv` | CPU/GPU 外向熱流應接近 −30／−50 W 或 −35／−115 W。將同一秒八區 `outward_conductive_W` 加總取負，再減去 `Qstorage_W`，應與 `gradient_balance_error_W` 一致。詳見[數值驗證](results_zh.md)。 |

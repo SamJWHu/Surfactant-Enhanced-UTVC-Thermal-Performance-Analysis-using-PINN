@@ -34,4 +34,6 @@ if __name__=='__main__':
     p.add_argument('output',type=Path)
     p.add_argument('--weights',type=Path,default=Path('examples/parametric/weights.npz'))
     a=p.parse_args()
-    a.output.write_text(json.dumps(export_model(a.weights),allow_nan=False,separators=(',',':')),encoding='utf8')
+    payload = json.dumps(export_model(a.weights), allow_nan=False, separators=(',', ':'))
+    a.output.parent.mkdir(parents=True, exist_ok=True)
+    a.output.write_text(payload, encoding='utf-8')
